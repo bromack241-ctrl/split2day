@@ -36,6 +36,9 @@ jobs:
       - run: pnpm run build
 
       - uses: actions/configure-pages@v5
+        with:
+          # 第一次跑时自动把 Pages 打开，省得再去 Settings 点一遍
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
