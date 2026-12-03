@@ -4,12 +4,12 @@ cd /d "%~dp0"
 title 拆到天 · 推送到 GitHub
 
 echo ============================================
-echo   推送到 https://github.com/bromack241/split2day
+echo   推送到 https://github.com/bromack241-ctrl/split2day
 echo ============================================
 echo.
 echo 前提：
 echo   1) 你已经在 GitHub 上建好空仓库 split2day（不要勾 README / .gitignore）
-echo   2) 浏览器里已经登录 bromack241
+echo   2) 浏览器里已经登录 bromack241-ctrl
 echo.
 pause
 
@@ -27,14 +27,14 @@ if errorlevel 1 (
   echo       - Personal access tokens - Tokens (classic)
   echo       - Generate new token (classic)，勾选 repo
   echo     然后推送时：
-  echo       Username: bromack241
+  echo       Username: bromack241-ctrl
   echo       Password: 粘贴那串 token（不是登录密码）
   echo --------------------------------------------
 ) else (
   echo.
   echo 推送成功。
   echo 接着去 仓库 Settings - Pages - Source 选 GitHub Actions，
-  echo 两分钟后地址是 https://bromack241.github.io/split2day/
+  echo 两分钟后地址是 https://bromack241-ctrl.github.io/split2day/
 )
 echo.
 pause
