@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile --registry=https://registry.npmjs.org
+
+      - name: 类型检查
+        run: pnpm run typecheck
+
+      - name: 构建（静态版）
+        run: pnpm run build
+
+      - name: 构建（离线单文件）
+        run: pnpm run build:offline
+
+      - name: 产物检查
+        run: |
+          test -f dist/index.html
+          test -f split2day-offline.html
+          size=$(wc -c < split2day-offline.html)
+          echo "离线单文件：$size 字节"
+          if [ "$size" -lt 150000 ] || [ "$size" -gt 900000 ]; then
+            echo "::error::离线单文件体积异常（应在 150KB~900KB 之间）"
+            exit 1
+          fi
+
+      - name: 计划解析 / 调度 / 日历 断言
+        run: pnpm run verify
+
+      - name: MCP 握手自检
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            | node mcp/server.mjs 2>/dev/null | tee mcp.out
+          grep -q '"serverInfo"' mcp.out

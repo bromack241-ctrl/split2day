@@ -1,0 +1,31 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-offline/
+.verify/
+
+# 生成物（用 npm run build:offline 重新生成）
+split2day-offline.html
+
+# 私人数据：账号、密码哈希、会话密钥 —— 绝不能提交
+server/data/
+!server/data/.gitkeep
+
+# 53MB 的隧道二进制，用时自己下
+tools/
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+*.local
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# 调试残留
+.offline-dom.html
+.chrome-err*.log
+.tmp-*
+# 你自己的真实计划：留在本机，绝不进仓库
+plans/

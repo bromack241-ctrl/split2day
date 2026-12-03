@@ -1,0 +1,43 @@
+{
+  "name": "split2day",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "把一份学习计划拆到每一天：今天该做什么 + 任务旁边放 B 站视频。零后端也能用，带账号时跨设备同步。",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:offline": "vite build -c vite.config.offline.ts && node scripts/build-offline.mjs",
+    "typecheck": "vue-tsc --noEmit",
+    "verify": "tsc -p tsconfig.verify.json && node scripts/prepare-verify.mjs && node .verify/scripts/verify.js examples/demo-plan.md",
+    "server": "node server/index.mjs",
+    "start": "node server/index.mjs",
+    "mcp": "node mcp/server.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "idb-keyval": "^6.2.1",
+    "vue": "^3.5.13",
+    "yaml": "^2.6.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vue-tsc": "^2.2.0"
+  },
+  "keywords": [
+    "study-plan",
+    "todo",
+    "vue3",
+    "vite",
+    "mcp",
+    "sqlite-free",
+    "pwa"
+  ],
+  "license": "MIT"
+}

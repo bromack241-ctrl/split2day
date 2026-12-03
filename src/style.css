@@ -1,0 +1,103 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  body {
+    @apply bg-ink-950 text-slate-200 antialiased;
+    font-feature-settings: 'tnum';
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-ink-600 rounded-full;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium
+      transition-colors select-none cursor-pointer border border-transparent;
+  }
+  .btn-ghost {
+    @apply btn text-slate-400 hover:text-slate-100 hover:bg-ink-700;
+  }
+  .btn-solid {
+    @apply btn bg-accent text-ink-950 hover:bg-sky-400;
+  }
+  .btn-outline {
+    @apply btn border-ink-600 text-slate-300 hover:border-ink-600 hover:bg-ink-700;
+  }
+  .card {
+    @apply rounded-xl border border-ink-700 bg-ink-900;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md bg-ink-700 px-2 py-0.5 text-xs text-slate-400;
+  }
+  .prose-task :where(h3) {
+    @apply mt-4 mb-2 text-sm font-semibold text-slate-200;
+  }
+  .prose-task :where(p) {
+    @apply my-2 text-sm leading-7 text-slate-400;
+  }
+  .prose-task :where(ol) {
+    @apply my-2 ml-5 list-decimal space-y-1 text-sm leading-7 text-slate-400;
+  }
+  .prose-task :where(ul) {
+    @apply my-2 ml-5 list-disc space-y-1 text-sm leading-7 text-slate-400;
+  }
+  .prose-task :where(code) {
+    @apply rounded bg-ink-700 px-1 py-0.5 text-[0.85em] text-sky-300;
+  }
+  .prose-task :where(strong) {
+    @apply text-slate-200;
+  }
+  .prose-task :where(blockquote) {
+    @apply my-2 border-l-2 border-accent/50 pl-3 text-sm text-slate-500;
+  }
+}
+
+/* 抽屉动画：手机从底部推上来，桌面从右侧滑进来 */
+@keyframes s2d-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes s2d-sheet-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.s2d-sheet {
+  animation: s2d-sheet-up 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (min-width: 640px) {
+  .s2d-sheet {
+    animation: s2d-sheet-right 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s2d-sheet {
+    animation: none;
+  }
+}
