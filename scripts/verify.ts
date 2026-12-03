@@ -74,15 +74,13 @@ check('总时长大于 1 小时', totalMin > 60, `${(totalMin / 60).toFixed(1)} 
 check('每条实例都有预计时长', instances.every((i) => i.estMin > 0))
 
 // 重复任务必须落在自己声明的星期上
-for (const task of plan.tasks.filter((t) => t.repeat)) {
+for (const task of plan.tasks) {
+  const repeat = task.repeat
+  if (!repeat) continue
   const own = instances.filter((i) => i.task.id === task.id)
-  const allowed = task.repeat.days?.length ? new Set(task.repeat.days) : null
+  const allowed = repeat.days?.length ? new Set(repeat.days) : null
   const bad = allowed ? own.filter((i) => !allowed.has(isoWeekday(i.date))) : []
-  check(
-    `重复任务 ${task.id} 只落在指定星期`,
-    bad.length === 0,
-    `${own.length} 次`,
-  )
+  check(`重复任务 ${task.id} 只落在指定星期`, bad.length === 0, `${own.length} 次`)
 }
 
 console.log('\n== 容量校验 ==')
