@@ -4,37 +4,33 @@ cd /d "%~dp0"
 title 拆到天 · 推送到 GitHub
 
 echo ============================================
-echo   推送到 https://github.com/bromack241-ctrl/split2day
+echo   推送到 github.com/bromack241-ctrl/split2day
+echo   走 SSH（443 端口），不需要 token
 echo ============================================
 echo.
-echo 前提：
-echo   1) 你已经在 GitHub 上建好空仓库 split2day（不要勾 README / .gitignore）
-echo   2) 浏览器里已经登录 bromack241-ctrl
+echo 前提（两件，都只做一次）：
+echo   1) 公钥已加到 GitHub：Settings - SSH and GPG keys - New SSH key
+echo   2) 已建好空仓库 split2day（不要勾 README / .gitignore / license）
 echo.
 pause
 
+echo.
+echo [1/2] 测试 SSH 认证...
+ssh -T git@github.com
+echo.
+echo [2/2] 推送...
 git push -u origin main
 
 if errorlevel 1 (
   echo.
-  echo --------------------------------------------
-  echo 推送失败。常见原因：
-  echo.
-  echo  A. 仓库还没建  -^> 去 https://github.com/new 建一个叫 split2day 的空仓库
-  echo  B. 没登录 GitHub -^> 会弹浏览器授权窗口，点 Authorize
-  echo  C. 账号密码方式已停用 -^> 要改用 Personal Access Token：
-  echo       头像 - Settings - Developer settings
-  echo       - Personal access tokens - Tokens (classic)
-  echo       - Generate new token (classic)，勾选 repo
-  echo     然后推送时：
-  echo       Username: bromack241-ctrl
-  echo       Password: 粘贴那串 token（不是登录密码）
-  echo --------------------------------------------
+  echo ---- 失败了，对照这三条 ----
+  echo  Permission denied (publickey)  -^> 公钥没加，或加错了账号
+  echo  Repository not found           -^> 仓库还没建
+  echo  Connection timed out           -^> VPN 没开
 ) else (
   echo.
-  echo 推送成功。
-  echo 接着去 仓库 Settings - Pages - Source 选 GitHub Actions，
-  echo 两分钟后地址是 https://bromack241-ctrl.github.io/split2day/
+  echo 成功。接着 Settings - Pages - Source 选 GitHub Actions。
+  echo 两分钟后： https://bromack241-ctrl.github.io/split2day/
 )
 echo.
 pause
