@@ -3,8 +3,11 @@
 > 把一份学习计划**拆到每一天**：打开就是「今天该做什么」，每个任务旁边能直接放 B 站视频，边看边勾。
 
 [![CI](https://github.com/bromack241-ctrl/split2day/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![在线体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-GitHub%20Pages-4f9cf9)](https://bromack241-ctrl.github.io/split2day/)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)
+
+> 🌐 不用装任何东西，直接开：**https://bromack241-ctrl.github.io/split2day/**
 
 ![今天](docs/images/today.png)
 
