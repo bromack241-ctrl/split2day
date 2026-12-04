@@ -1,0 +1,11 @@
+# 统一换行：仓库里一律 LF，避免 Windows 端的编辑器把整文件都标成改动
+* text=auto eol=lf
+
+# 二进制，别做换行转换
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+
+# 锁文件在 diff 里折叠
+pnpm-lock.yaml linguist-generated=true

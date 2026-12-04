@@ -32,3 +32,6 @@ plans/
 
 # 本机工具（gh / cloudflared 等，体积大且与源码无关）
 tools/
+
+# 截图采集的原始 2x 图（成品在 docs/images 里）
+.shots-raw/

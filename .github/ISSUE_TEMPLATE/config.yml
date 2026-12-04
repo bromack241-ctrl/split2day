@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 计划文件格式怎么写
+    url: https://github.com/bromack241-ctrl/split2day/blob/main/docs/format.md
+    about: 字段说明、中文报错对照表、让 AI 帮你生成计划的提示词
+  - name: 架构与三种运行模式
+    url: https://github.com/bromack241-ctrl/split2day/blob/main/docs/architecture.md
+    about: 数据流、安全模型、测试策略
+  - name: 自己跑起来
+    url: https://github.com/bromack241-ctrl/split2day#跑起来
+    about: 三条命令 + 离线单文件 + 后端 + MCP

@@ -11,9 +11,9 @@
 
 ![今天](docs/images/today.png)
 
-| 锁屏 | 手机端底部抽屉 | 桌面端右侧抽屉 |
+| 手机端底部抽屉 | 锁屏 / 首次设置 | 桌面端右侧抽屉 |
 |---|---|---|
-| ![锁屏](docs/images/lock.png) | ![手机](docs/images/drawer-mobile.png) | ![抽屉](docs/images/drawer.png) |
+| ![手机](docs/images/drawer-mobile.png) | ![锁屏](docs/images/lock.png) | ![抽屉](docs/images/drawer.png) |
 
 ---
 
@@ -215,6 +215,15 @@ examples/     可导入的示例计划
 CI 会跑类型检查、两种构建、逻辑断言和 MCP 握手。
 
 ---
+
+## 参与贡献
+
+想改点东西？先看 [CONTRIBUTING.md](CONTRIBUTING.md) —— 里面写了四条必须跑通的命令、
+提交信息规范，以及为什么后端坚持零依赖。
+
+- 发现问题：[开 issue](../../issues/new/choose)（有模板，会提示你别贴真实计划内容）
+- 发现安全问题：看 [SECURITY.md](SECURITY.md)，**不要开公开 issue**
+- 想加功能：先在 issue 里说清场景，这个项目刻意做得很小
 
 ## License
 

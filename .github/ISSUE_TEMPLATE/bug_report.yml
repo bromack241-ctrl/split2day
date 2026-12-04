@@ -1,0 +1,71 @@
+name: 报告问题
+description: 界面不对、计划解析失败、离线版打不开等问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。**请不要贴你的真实计划内容**（里面可能有个人信息），
+        贴最小复现片段就够了。
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 你用的是哪种模式
+      description: 三种模式的存储和登录方式完全不同，先确认这个能省一半排查时间
+      options:
+        - 网页 · 账号模式（跑了 npm run server，地址 :8787）
+        - 网页 · 本地密码锁（纯静态 / 没有后端）
+        - 离线单文件（split2day-offline.html）
+        - 开发模式（npm run dev）
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 你期望看到什么，实际看到什么
+      placeholder: 打开页面后一直显示「加载中…」
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 http://127.0.0.1:8787
+        2. 输入密码 / 用户名
+        3. 点「导出日历」
+        4. 控制台报错 XXX
+    validations:
+      required: true
+
+  - type: textarea
+    id: plan-snippet
+    attributes:
+      label: 计划文件片段（可选，请脱敏）
+      description: 如果是导入/解析问题，贴出报错对应位置前后几行即可
+      render: markdown
+    validations:
+      required: false
+
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: 系统 / 浏览器 / Node 版本
+      placeholder: Windows 11 · Chrome 133 · Node 20.11
+    validations:
+      required: true
+
+  - type: textarea
+    id: console
+    attributes:
+      label: 控制台报错（可选）
+      description: F12 → Console，把红色的部分贴过来
+      render: shell
+    validations:
+      required: false

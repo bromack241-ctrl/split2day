@@ -39,7 +39,7 @@ async function main() {
   await send('Emulation.setDeviceMetricsOverride', {
     width: Number(process.env.S2D_W || 1280),
     height: Number(process.env.S2D_H || 960),
-    deviceScaleFactor: 1,
+    deviceScaleFactor: Number(process.env.S2D_SCALE || 1),
     mobile: Number(process.env.S2D_W || 1280) < 600,
   })
   await send('Page.navigate', { url })
