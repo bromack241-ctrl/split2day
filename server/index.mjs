@@ -8,15 +8,17 @@
  * 数据落在 server/data/users.json（原子写：先写临时文件再 rename）。
  */
 import { createServer } from 'node:http'
-import { readFile, writeFile, rename, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, rename, mkdir, unlink } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { randomBytes, scrypt as scryptCb, createHmac, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { extname, join, normalize, resolve } from 'node:path'
+import { extname, isAbsolute, join, normalize, relative, resolve } from 'node:path'
 
 const scrypt = promisify(scryptCb)
 
 const PORT = Number(process.env.PORT || 8787)
+// 默认只监听本机；需要局域网访问时显式设置 HOST=0.0.0.0
+const HOST = process.env.HOST || '127.0.0.1'
 const ROOT = resolve(process.cwd())
 const DATA_DIR = join(ROOT, 'server', 'data')
 const USERS_FILE = join(DATA_DIR, 'users.json')
@@ -26,11 +28,19 @@ const DIST = join(ROOT, 'dist')
 const SESSION_DAYS = 7
 const COOKIE = 's2d_session'
 const MIN_PW = 4
+// 登录限流：同一 IP+用户名 在窗口期内最多失败 N 次
+const LOGIN_WINDOW_MS = 10 * 60_000
+const LOGIN_MAX_FAILS = 10
 
 // ── 存储 ────────────────────────────────────────────────
 /** @type {Record<string, {u:string, salt:string, hash:string, plan:string, done:object, planName:string, createdAt:string}>} */
-let users = {}
+// 用无原型对象：用户名是 constructor / __proto__ / toString 时也不会撞上原型属性
+let users = Object.create(null)
 let secret = ''
+
+function getUser(u) {
+  return Object.hasOwn(users, u) ? users[u] : undefined
+}
 
 async function ensureDataDir() {
   if (!existsSync(DATA_DIR)) await mkdir(DATA_DIR, { recursive: true })
@@ -39,9 +49,10 @@ async function ensureDataDir() {
 async function loadState() {
   await ensureDataDir()
   try {
-    users = JSON.parse(await readFile(USERS_FILE, 'utf8'))
+    const parsed = JSON.parse(await readFile(USERS_FILE, 'utf8'))
+    users = Object.assign(Object.create(null), parsed && typeof parsed === 'object' ? parsed : {})
   } catch {
-    users = {}
+    users = Object.create(null)
   }
   if (existsSync(SECRET_FILE)) {
     secret = (await readFile(SECRET_FILE, 'utf8')).trim()
@@ -52,10 +63,37 @@ async function loadState() {
   }
 }
 
-async function persistUsers() {
-  const tmp = `${USERS_FILE}.${process.pid}.tmp`
-  await writeFile(tmp, JSON.stringify(users, null, 2), 'utf8')
-  await rename(tmp, USERS_FILE)
+// 串行写队列：同一时间只有一个写盘任务，避免并发请求互相截断临时文件
+let writeChain = Promise.resolve()
+
+async function renameWithRetry(from, to, tries = 5) {
+  for (let i = 0; ; i++) {
+    try {
+      return await rename(from, to)
+    } catch (e) {
+      // Windows 上目标文件被杀毒/索引器短暂占用时会 EPERM/EACCES/EBUSY，稍等重试
+      if (i >= tries - 1 || !['EPERM', 'EACCES', 'EBUSY'].includes(e?.code)) throw e
+      await new Promise((r) => setTimeout(r, 50 * (i + 1)))
+    }
+  }
+}
+
+async function writeUsersNow() {
+  const tmp = `${USERS_FILE}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  try {
+    await writeFile(tmp, JSON.stringify(users, null, 2), 'utf8')
+    await renameWithRetry(tmp, USERS_FILE)
+  } catch (e) {
+    await unlink(tmp).catch(() => {})
+    throw e
+  }
+}
+
+function persistUsers() {
+  const job = writeChain.then(writeUsersNow)
+  // 队列本身不能因为一次失败而卡死
+  writeChain = job.catch(() => {})
+  return job
 }
 
 // ── 密码与会话 ──────────────────────────────────────────
@@ -98,17 +136,50 @@ function parseCookies(req) {
   for (const part of raw.split(';')) {
     const i = part.indexOf('=')
     if (i < 0) continue
-    out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim())
+    const v = part.slice(i + 1).trim()
+    let decoded = v
+    try {
+      decoded = decodeURIComponent(v)
+    } catch {
+      // 非法百分号编码：保留原值，不让整个请求 500
+    }
+    out[part.slice(0, i).trim()] = decoded
   }
   return out
+}
+
+// ── 登录限流（内存级，进程重启即清空） ─────────────────
+const loginFails = new Map()
+
+function loginKey(req, u) {
+  return `${req.socket.remoteAddress || '?'}|${u}`
+}
+
+function loginBlocked(key) {
+  const rec = loginFails.get(key)
+  if (!rec) return false
+  if (Date.now() - rec.first > LOGIN_WINDOW_MS) {
+    loginFails.delete(key)
+    return false
+  }
+  return rec.count >= LOGIN_MAX_FAILS
+}
+
+function noteLoginFail(key) {
+  const now = Date.now()
+  const rec = loginFails.get(key)
+  if (!rec || now - rec.first > LOGIN_WINDOW_MS) loginFails.set(key, { first: now, count: 1 })
+  else rec.count++
+  // 防止 Map 无限增长
+  if (loginFails.size > 10_000) {
+    for (const [k, r] of loginFails) if (now - r.first > LOGIN_WINDOW_MS) loginFails.delete(k)
+  }
 }
 
 function currentUser(req) {
   const payload = verify(parseCookies(req)[COOKIE])
   if (!payload) return null
-  const rec = users[payload.u]
-  if (!rec) return null
-  return rec
+  return getUser(payload.u) || null
 }
 
 function setSession(res, username) {
@@ -175,7 +246,9 @@ const MIME = {
 async function serveStatic(req, res, urlPath) {
   let p = urlPath === '/' ? '/index.html' : urlPath
   const file = normalize(join(DIST, p))
-  if (!file.startsWith(DIST)) {
+  // 用 relative 判断边界：startsWith(DIST) 会被同前缀的 dist-offline/ 绕过
+  const rel = relative(DIST, file)
+  if (rel.startsWith('..') || isAbsolute(rel)) {
     res.writeHead(403).end('403')
     return
   }
@@ -204,7 +277,14 @@ async function serveStatic(req, res, urlPath) {
 
 // ── 路由 ────────────────────────────────────────────────
 const server = createServer(async (req, res) => {
-  const url = new URL(req.url || '/', `http://${req.headers.host}`)
+  // 不依赖客户端传来的 Host 头——畸形 Host 会让 new URL 抛错，在 try 外会变成未处理的 rejection
+  let url
+  try {
+    url = new URL(req.url || '/', 'http://localhost')
+  } catch {
+    res.writeHead(400).end('400')
+    return
+  }
   const path = url.pathname
 
   if (!path.startsWith('/api/')) {
@@ -222,7 +302,7 @@ const server = createServer(async (req, res) => {
       const u = String(username || '').trim()
       if (u.length < 2) return json(res, 400, { error: '用户名至少 2 个字符' })
       if (String(password || '').length < MIN_PW) return json(res, 400, { error: `密码至少 ${MIN_PW} 位` })
-      if (users[u]) return json(res, 409, { error: '这个用户名已经被占用了' })
+      if (getUser(u)) return json(res, 409, { error: '这个用户名已经被占用了' })
 
       const { salt, hash } = await hashPassword(password)
       // 新账号只给中性起始计划 —— 绝不能把「某个具体的计划」播种给别人
@@ -249,10 +329,18 @@ const server = createServer(async (req, res) => {
     if (path === '/api/login' && req.method === 'POST') {
       const { username, password } = await readBody(req)
       const u = String(username || '').trim()
-      const rec = users[u]
-      if (!rec) return json(res, 401, { error: '用户名或密码不对' })
-      const ok = await verifyPassword(String(password || ''), rec.salt, rec.hash)
-      if (!ok) return json(res, 401, { error: '用户名或密码不对' })
+      const key = loginKey(req, u)
+      if (loginBlocked(key)) return json(res, 429, { error: '尝试次数太多，请 10 分钟后再试' })
+      const rec = getUser(u)
+      const ok =
+        rec && typeof rec.salt === 'string' && typeof rec.hash === 'string'
+          ? await verifyPassword(String(password || ''), rec.salt, rec.hash)
+          : false
+      if (!ok) {
+        noteLoginFail(key)
+        return json(res, 401, { error: '用户名或密码不对' })
+      }
+      loginFails.delete(key)
       setSession(res, u)
       return json(res, 200, { ok: true, username: u })
     }
@@ -309,8 +397,8 @@ const server = createServer(async (req, res) => {
 })
 
 await loadState()
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`拆到天后端已启动：http://127.0.0.1:${PORT}`)
+server.listen(PORT, HOST, () => {
+  console.log(`拆到天后端已启动：http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${PORT}（监听 ${HOST}）`)
   console.log(`数据目录：${DATA_DIR}`)
   console.log(`现有账号：${Object.keys(users).length} 个`)
   if (!existsSync(DIST)) console.log('提示：dist/ 还没构建，先跑 npm run build')

@@ -2,7 +2,7 @@
 
 > 把一份学习计划**拆到每一天**：打开就是「今天该做什么」，每个任务旁边能直接放 B 站视频，边看边勾。
 
-[![CI](https://github.com/bromack241-ctrl/split2day/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![CI](https://github.com/bromack241-ctrl/split2day/actions/workflows/ci.yml/badge.svg)](https://github.com/bromack241-ctrl/split2day/actions/workflows/ci.yml)
 [![在线体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-GitHub%20Pages-4f9cf9)](https://bromack241-ctrl.github.io/split2day/)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)
@@ -37,7 +37,7 @@
 |---|---|---|
 | **网页（推荐）** | `npm run dev` → 浏览器 | 日常使用 |
 | **离线单文件** | `npm run build:offline` → 一个 300KB 的 `.html` | 断网、拷到手机双击就能用 |
-| **MCP Server** | `npm run mcp` → 接进 Claude / Cursor | 让 AI 帮你打卡、查「今天做什么」 |
+| **MCP Server** | `npm run mcp` → 接进 Antigravity 桌面端 / Claude / Cursor | 让 AI 帮你打卡、查「今天做什么」 |
 
 **登录方式自动切换**：探测到 `/api/health` 就用「用户名 + 密码」（跨设备同步）；没有后端就用「本地密码锁」（AES 加密存在浏览器里，别人打开是空白）。
 
@@ -99,15 +99,21 @@ npm run dev          # http://localhost:5188
 ```bash
 npm run build          # 静态产物 → dist/
 npm run build:offline  # 离线单文件 → split2day-offline.html
-npm run server         # 后端 + 托管 dist/ → http://localhost:8787
-npm run mcp            # MCP Server（stdio）
+npm run server         # 后端 + 托管 dist/（需先 npm run build；默认只监听 127.0.0.1，局域网访问请设 HOST=0.0.0.0）→ http://127.0.0.1:8787
+npm run mcp            # MCP Server（stdio，需先启动后端并设置 S2D_USER / S2D_PASS）
 npm run typecheck      # vue-tsc，0 错误
 npm run verify         # 解析/调度/日历 32 项断言
 ```
 
 ---
 
-## MCP：让 AI 帮你打卡
+## MCP：接入 Antigravity 桌面端 / Claude / Cursor
+
+`mcp/server.mjs` 通过 `stdio` 暴露 4 个工具，调用本地后端 API（因此使用前请先完成 `npm install` 并保持 `npm run server` 运行）。
+
+### 方式一：写入全局 MCP 配置（Antigravity 桌面端 / IDE / CLI 共享）
+
+将下面片段合并到 `~/.gemini/config/mcp_config.json`（Windows 为 `%USERPROFILE%\.gemini\config\mcp_config.json`；其他客户端写入对应的 `mcpServers` 配置）：
 
 ```json
 {
@@ -125,16 +131,23 @@ npm run verify         # 解析/调度/日历 32 项断言
 }
 ```
 
-四个工具：
+### 方式二：封装为 Antigravity 桌面端本地插件（推荐，支持一键热开关）
+
+在 Antigravity 桌面端（Antigravity 2.0）中，更推荐将 MCP 配置放到本地插件目录 `~/.gemini/config/plugins/split2day/`（包含 `plugin.json` 与上述 `mcp_config.json`）：
+
+- **按需开关**：不需要打卡时在桌面端 **Skills & Customizations** 一键关闭插件，零常驻 MCP 工具上下文开销；需要时直接打开即生效。
+- **凭据提醒**：配置里的 `S2D_PASS` 属于本机私密信息，请勿提交到任何公开仓库。
+
+### 四个工具
 
 | 工具 | 作用 |
 |---|---|
-| `plan_today` | 今天该做什么 |
+| `plan_today` | 查看指定日期（默认今天）的学习任务（含 `repeat` 周期任务展开） |
 | `plan_toggle` | 把某条任务标记完成 / 撤销 |
 | `plan_search` | 按关键词找任务 |
-| `plan_summary` | 整体进度、覆盖天数、已打卡条数 |
+| `plan_summary` | 总进度、今日完成数、连续打卡天数、本周任务数与预计负荷 |
 
-配上之后可以直接跟 Claude 说「把今天的算法题勾掉」「这周还有哪些没做」。
+配上之后可以直接在桌面端对话里说「今天有哪些任务」「把今天的算法题勾掉」「这周进度怎么样」。
 
 ---
 
@@ -221,7 +234,7 @@ CI 会跑类型检查、两种构建、逻辑断言和 MCP 握手。
 想改点东西？先看 [CONTRIBUTING.md](CONTRIBUTING.md) —— 里面写了四条必须跑通的命令、
 提交信息规范，以及为什么后端坚持零依赖。
 
-- 发现问题：[开 issue](../../issues/new/choose)（有模板，会提示你别贴真实计划内容）
+- 发现问题：[开 issue](https://github.com/bromack241-ctrl/split2day/issues/new/choose)（有模板，会提示你别贴真实计划内容）
 - 发现安全问题：看 [SECURITY.md](SECURITY.md)，**不要开公开 issue**
 - 想加功能：先在 issue 里说清场景，这个项目刻意做得很小
 
